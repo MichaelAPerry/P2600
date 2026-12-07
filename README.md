@@ -1,45 +1,42 @@
 # Perry 2600
 
-Perry 2600 is a native semi-modular synthesizer for VCV Rack 2. It fits the voice and patch points of a 2600-inspired instrument into one 90 HP module. The panel and DSP are original, with two digital filter voicings and a stereo spring-style reverb.
+Perry 2600 is an independent semi-modular synthesizer for VCV Rack 2. A single 110 HP panel places three oscillators, the filter, envelopes, amplifier, and output mixer across the upper row. The keyboard and utilities sit below. Frequency and tuning use horizontal faders. Levels and modulation use vertical faders.
 
-![Perry 2600 panel in VCV Rack 2](docs/Perry2600.png)
+![Perry 2600 with faders in VCV Rack 2](docs/Perry2600.png)
 
-## Install
+## Install and play
 
 1. Download the `.vcvplugin` for your platform from [GitHub Releases](https://github.com/MichaelAPerry/P2600/releases).
-2. In VCV Rack 2, choose **Help → Open user folder**. Put the downloaded file in the platform-specific `plugins-*` folder, such as `plugins-lin-x64`, and restart Rack.
-3. Open the module browser and search for **Perry 2600**.
+2. In Rack, choose **Help → Open user folder**. Put the downloaded file in the platform-specific `plugins-*` folder and restart Rack. Search for **Perry 2600** in the module browser.
+3. Patch pitch and gate from MIDI-CV or a sequencer to **PITCH** and **GATE** in the lower-left keyboard section. Patch **LEFT** and **RIGHT** to your Rack audio interface. Raise **BIAS** in the amplifier for a drone.
+4. Right-click the panel and choose **Panel finish → Black, Grey, or Blue**. Rack saves the choice with each instance. The **VCF** switch separately selects the 4012-style ladder or 4072-style cascade.
 
-See VCV's [Installing Rack](https://vcvrack.com/manual/Installing#Installing-plugins-not-available-on-the-VCV-Library) guide for the plugin folder on each platform. You can also build from source with the Rack SDK.
+[See the Black, Grey, and Blue finishes side by side](docs/PanelFinishes.png).
 
-## Play a note
+See the [Rack installation guide](https://vcvrack.com/manual/Installing#Installing-plugins-not-available-on-the-VCV-Library) for plugin folder details.
 
-- Patch **V/OCT** and **GATE** from a MIDI-CV module or sequencer to oscillator 1 **V/OCT** and the envelope section’s **GATE**.
-- Patch **LEFT** and **RIGHT** to a Rack audio output module. The factory settings use oscillator 1’s saw wave and the ADSR envelope. Raise **BIAS** for a drone.
-- Raise the mixer’s **OSC 2** and **OSC 3** levels to add their pulse and triangle waves. Their pitch follows oscillator 1 unless you patch their individual **V/OCT** inputs.
-- Try **HOLD → CUTOFF CV** and raise the filter’s **CV AMT**. The internal clock samples noise whenever the sample-and-hold inputs are empty.
+## Normalled routing
 
-## Internal routing
+Patching an input replaces its normal signal even when the cable is at 0 V. Taking an output leaves the internal signal connected. Panel labels beneath normalled jacks identify their sources.
 
-Patching an input replaces its internal source even when the incoming signal is at 0 V. Patched outputs leave the internal routes connected. The voice is monophonic and reads the first channel of polyphonic inputs.
-
-| Destination | Internal source |
+| Section | Signal flow |
 | --- | --- |
-| Mixer inputs 1–6 | Oscillator 1 saw, oscillator 2 pulse, oscillator 3 triangle, noise, ring modulator, preamp |
-| Filter audio | Mixer |
-| Ring modulator A and B | Oscillators 1 and 2 sine |
-| Sample and hold | Noise sampled on the internal clock. Patched signal and clock inputs can be used independently. |
-| Electronic switch clock | Internal clock. Each rising edge alternates between inputs A and B. |
-| Envelope gates | Shared keyboard gate. The AR gate can be patched separately. `TRIG` retriggers each envelope whose gate is high. |
-| VCA audio and envelope | Filter audio and ADSR. `BIAS` adds initial gain, and the VCA's additional CV input has its own bipolar amount. |
-| Output and spring send | VCA audio plus the optional direct filter feed. Patch `DRY IN` to replace the VCA leg. |
-| Voltage processor lag | The sum of the two bipolar, scaled CV inputs |
+| Keyboard and vibrato | **PITCH** follows the portamento fader while **GLIDE** or **MOM** is on. In **DUO** mode, the **UPPER** input feeds oscillators 2 and 3. The LFO supplies sine, pulse, and delayed sine outputs. **VIB** overrides the delayed sine for oscillator vibrato. Use **REPEAT** for gate-held or automatic repeats and **RETRIG** to use the dedicated keyboard trigger input. |
+| Oscillators | Oscillator 1 receives keyboard pitch. Oscillators 2 and 3 follow it in mono mode. Each **V/OCT** input can override its pitch. The **AUD/LF** switch disconnects the normal keyboard pitch in LF mode. Oscillators 2 and 3 can hard-sync to oscillator 1. The columns normal hold, noise, ADSR, LFO, and oscillator signals into the FM and PWM jacks. |
+| Filter | Audio faders receive ring modulation, oscillator 1 pulse, oscillator 2 pulse, oscillator 3 saw, and noise. The sixth fader adds the preamp. **AUDIO IN** replaces the whole filter mixer. The filter CV faders receive keyboard CV, ADSR, and oscillator 2 sine. |
+| Envelopes | The gate bus normally fires AR and ADSR. The ADSR gate and AR gate each have an override. The AR **KEY/CLK** switch selects the gate bus or sample-and-hold clock. **TRIG** retriggers either envelope while its gate is high. **MANUAL** fires both, and the two time switches select ×0.5, ×1, or ×2. |
+| Amplifier and output | Filter and ring audio feed the VCA. AR feeds the linear control and ADSR feeds the exponential control. The output mixer combines filter and VCA audio, then sends it to pan and spring-style reverb. Left and right direct inputs are available. The **STEREO** jack carries left and right on Rack channels 1 and 2. |
+| Preamp, ring and noise | The preamp has ×10, ×100 and ×1000 ranges. It feeds the envelope follower unless **ENV IN** is patched. Ring modulation uses oscillator 1 saw and oscillator 2 sine with switchable DC or AC coupling. The noise color fader moves from slow noise through pink-style noise to white noise. |
+| Voltage processor and multiple | Inverter 1 sums inputs 1–4. Input 2 normals to −10 V and input 4 to keyboard CV. Inverter 2 sums inputs 5 and 6, with +10 V normalled to input 6. Lag follows the envelope follower unless patched. The multiple copies every channel of its input to three outputs. |
+| Sample and hold and switch | The sample input normally receives noise and the clock input normally receives the internal clock. Each rising edge at the electronic switch alternates between A and B. Use **A IN** and **B IN** to select one signal at **C OUT**, or **C IN** to send a signal to the active A or B output. |
 
-Pitch and full-depth exponential FM use 1 V/oct. Envelope, follower, and clock outputs are unipolar up to 10 V. The oscillators nominally output ±5 V. For audio-rate filter modulation, patch any waveform output into **CUTOFF CV** and adjust the bipolar **CV AMT**.
+The voice processes the first channel of polyphonic signal inputs. To play a duophonic patch, supply a second pitch CV to **UPPER**. Envelope and clock outputs use 0–10 V. Oscillators nominally output ±5 V.
+
+Patches saved with Perry 2600 v2.0.0 retain their former normalled sources when loaded. To use the revised routing in one of those instances, right-click and enable **Use classic 2600 routings**.
 
 ## Build
 
-Install the official [VCV Rack 2 SDK](https://vcvrack.com/downloads/) for your platform and the build tools it requires. Point `RACK_DIR` at the extracted SDK. The project builds and was tested with SDK 2.6.6.
+Extract the official [VCV Rack 2 SDK](https://vcvrack.com/downloads/) and install its platform build tools. Perry 2600 was built against SDK 2.6.6.
 
 ```sh
 make -j RACK_DIR=/absolute/path/to/Rack-SDK
@@ -47,6 +44,4 @@ make test RACK_DIR=/absolute/path/to/Rack-SDK
 make dist RACK_DIR=/absolute/path/to/Rack-SDK
 ```
 
-The package appears in `dist/`. The DSP tests cover pitch tracking, internal routes and input overrides, envelopes, sample and hold, the two filter modes, and the effects signal path.
-
-Perry 2600 is an independent project. Filter and reverb voicings are designed to be playable approximations of a classic semi-modular instrument without circuit-level emulation. The module is licensed under [MIT](LICENSE).
+The package appears in `dist/`. The filter and reverb are digital voicings inspired by the hardware. Source is available under the [MIT license](LICENSE).

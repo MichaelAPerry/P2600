@@ -1,7 +1,7 @@
 RACK_DIR ?= ../Rack-SDK
 
 SOURCES += src/Perry2600.cpp
-DISTRIBUTABLES += LICENSE res
+DISTRIBUTABLES += LICENSE
 
 include $(RACK_DIR)/plugin.mk
 

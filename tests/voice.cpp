@@ -170,6 +170,105 @@ void utilityAndOutput() {
 	assert(near(voice->out.lag, 3.f));
 }
 
+void classicKeyboardAndMixers() {
+	auto voice = std::unique_ptr<perry::Voice>(new perry::Voice);
+	voice->setSampleRate(48000.f);
+	perry::Controls controls;
+	controls.classic = true;
+	controls.glide = true;
+	controls.glideTime = 0.f;
+	controls.duo = true;
+	controls.multiTrigger = true;
+	controls.attack = 0.f;
+	perry::Inputs inputs;
+	inputs.keyPitch = patched(1.f);
+	inputs.upperPitch = patched(2.f);
+	inputs.keyGate = patched(10.f);
+	inputs.leftReturn = patched(0.f);
+	inputs.outputVca = patched(3.f);
+	controls.pan = 1.f;
+
+	voice->step(controls, inputs, sampleTime);
+	assert(voice->out.keyPitch > 0.f && voice->out.keyPitch < .1f);
+	assert(near(voice->out.upperPitch, 2.f));
+	assert(near(voice->out.keyGate, 10.f));
+	assert(near(voice->out.keyTrigger, 10.f));
+	assert(voice->out.adsr > 0.f);
+	assert(near(voice->out.mixer, controls.mixer[0] * voice->out.vco[0][perry::Pulse]));
+	assert(near(voice->out.outputMix, 3.f));
+	assert(near(voice->out.left, 0.f));
+	assert(near(voice->out.right, 3.f * controls.volume));
+
+	for (int n = 0; n < 1000; ++n) {
+		voice->step(controls, inputs, sampleTime);
+	}
+	assert(near(voice->out.keyPitch, 1.f));
+	assert(near(voice->out.keyTrigger, 0.f));
+	inputs.keyTrigger = patched(10.f);
+	voice->step(controls, inputs, sampleTime);
+	assert(near(voice->out.keyTrigger, 10.f));
+}
+
+void classicUtilities() {
+	auto voice = std::unique_ptr<perry::Voice>(new perry::Voice);
+	voice->setSampleRate(48000.f);
+	perry::Controls controls;
+	controls.classic = true;
+	controls.cvA = .5f;
+	controls.cvB = .25f;
+	controls.cvBias = .1f;
+	controls.sampleLevel = .5f;
+	controls.arClock = true;
+	controls.arAttack = 0.f;
+	perry::Inputs inputs;
+	inputs.cvOne = patched(1.f);
+	inputs.cvThree = patched(2.f);
+	inputs.keyPitch = patched(2.f);
+	inputs.cvFive = patched(2.f);
+	inputs.follower = patched(4.f);
+	inputs.multiple = patched(-4.f);
+	inputs.sample = patched(-4.f);
+	inputs.clock = patched(0.f);
+	inputs.switchClock = patched(0.f);
+	inputs.switchCommon = patched(3.f);
+
+	voice->step(controls, inputs, sampleTime);
+	assert(near(voice->out.cvMix, 1.5f));
+	assert(near(voice->out.cvSecond, -3.f));
+	assert(near(voice->out.multiple, -4.f));
+	assert(near(voice->out.switchA, 3.f));
+	assert(near(voice->out.switchB, 0.f));
+	assert(near(voice->out.hold, 0.f));
+
+	inputs.clock = inputs.switchClock = patched(10.f);
+	voice->step(controls, inputs, sampleTime);
+	assert(near(voice->out.hold, -2.f));
+	assert(near(voice->out.switchA, 0.f));
+	assert(near(voice->out.switchB, 3.f));
+	assert(voice->out.ar > 0.f);
+	assert(near(voice->out.adsr, 0.f));
+
+	for (int n = 0; n < 48000; ++n) {
+		voice->step(controls, inputs, sampleTime);
+	}
+	assert(near(voice->out.follower, 4.f));
+	assert(near(voice->out.lag, 4.f));
+}
+
+void oscillatorResetAndLowRange() {
+	perry::Oscillator oscillator;
+	const auto beforeReset = oscillator.step(0.f, .4f, sampleTime);
+	oscillator.step(0.f, .4f, sampleTime);
+	const auto afterReset = oscillator.step(0.f, .4f, sampleTime, true);
+	assert(near(beforeReset[perry::Sine], afterReset[perry::Sine]));
+	int wraps = 0;
+	for (int n = 0; n < 48000; ++n) {
+		oscillator.step(0.f, .4f, sampleTime, false, 4.f);
+		wraps += oscillator.didWrap() ? 1 : 0;
+	}
+	assert(wraps >= 3 && wraps <= 4);
+}
+
 void sampleRateExtremes() {
 	auto voice = std::unique_ptr<perry::Voice>(new perry::Voice);
 	perry::Controls controls;
@@ -201,6 +300,9 @@ int main() {
 	sampleHoldAndSwitch();
 	filters();
 	utilityAndOutput();
+	classicKeyboardAndMixers();
+	classicUtilities();
+	oscillatorResetAndLowRange();
 	sampleRateExtremes();
 	std::cout << "Perry 2600 DSP checks passed\n";
 }
